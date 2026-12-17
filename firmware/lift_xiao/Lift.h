@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "Acceleration.h"
 
 // Travel is measured from DOWN, even for a reversed servo linkage.
 struct Lift {
@@ -22,7 +23,11 @@ struct Lift {
   }
   float tiltTarget() const { return travel * TILT_GAIN; }
 
-  void json(char *buf, size_t size, uint32_t now, float force, float limit, float tilt, int sound = -1) const {
+  void json(char *buf, size_t size, uint32_t now, float force, float limit, float tilt, int sound = -1,
+            const Acceleration &accel = Acceleration()) const {
+    char axes[3][8] = {"null", "null", "null"};
+    for (int i = 0; i < 3; ++i)
+      if (isfinite(accel.g[i])) snprintf(axes[i], sizeof axes[i], "%.3f", accel.g[i]);
     char counts[12] = "null";
     if (sound >= 0) snprintf(counts, sizeof counts, "%d", sound);
     char grams[48] = "null", degrees[12] = "null";
@@ -31,8 +36,10 @@ struct Lift {
     snprintf(buf, size,
              "{\"t\":%lu,\"state\":\"%s\",\"angle\":%.1f,\"force_g\":%s,"
              "\"fsr_l\":0,\"fsr_r\":0,\"limit_g\":%g,\"tilt\":%s,"
-             "\"tiltTarget\":%.1f,\"reason\":\"%s\",\"sound\":%s}\n",
-             (unsigned long)now, name(), travel, grams, limit, degrees, tiltTarget(), reason, counts);
+             "\"tiltTarget\":%.1f,\"ax\":%s,\"ay\":%s,\"az\":%s,"
+             "\"reason\":\"%s\",\"sound\":%s}\n",
+             (unsigned long)now, name(), travel, grams, limit, degrees, tiltTarget(),
+             axes[0], axes[1], axes[2], reason, counts);
   }
 
   void up(bool safe) {

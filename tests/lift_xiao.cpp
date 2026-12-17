@@ -14,6 +14,37 @@
 #define SOUND_HOLD_MS 80
 #include "../firmware/lift_xiao/Sound.h"
 
+void testAcceleration() {
+  Lift lift;
+  char frame[256];
+  lift.json(frame, sizeof frame, 50, NAN, 300, NAN);
+  const char *missing = "\"tiltTarget\":0.0,\"ax\":null,\"ay\":null,\"az\":null,\"reason\"";
+  assert(strstr(frame, missing));
+
+  Acceleration accel;
+  lift.json(frame, sizeof frame, 100, NAN, 300, NAN, -1, accel);
+  assert(strstr(frame, missing));
+  // Little-endian register pairs for +12, -3 and +998 mg.
+  const uint8_t raw[] = {0xc0, 0x00, 0xd0, 0xff, 0x60, 0x3e};
+  accel.sample(raw);
+  lift.json(frame, sizeof frame, 150, NAN, 300, NAN, -1, accel);
+  assert(strstr(frame, "\"tiltTarget\":0.0,\"ax\":0.012,\"ay\":-0.003,\"az\":0.998,\"reason\""));
+  fputs(frame, stdout);
+
+  const uint8_t tap[] = {0x40, 0x3f, 0xd0, 0xff, 0x60, 0x3e};
+  accel.sample(tap);
+  assert(fabsf(accel.g[0] - .512f) < .00001f);
+
+  const uint8_t minimum[] = {0, 0x80, 0, 0x80, 0, 0x80};
+  accel = Acceleration();
+  accel.sample(minimum);
+  lift.state = Lift::LOWERING;
+  lift.travel = lift.span;
+  lift.json(frame, sizeof frame, UINT32_MAX, -3.4028234e38f, 4999.99f, 180, 4095, accel);
+  assert(strstr(frame, "\"az\":-2.048,"));
+  assert(strstr(frame, "\"sound\":4095}\n"));
+}
+
 void testSound() {
   Sound sound;
   assert(!sound.sample(0, 1000, false));
@@ -64,6 +95,7 @@ void testSound() {
 }
 
 int main() {
+  testAcceleration();
   testSound();
   Lift lift;
   lift.up(false);

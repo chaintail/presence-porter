@@ -1,9 +1,12 @@
 #pragma once
 #include <Wire.h>
+#include "Acceleration.h"
 #include <math.h>
 
 struct FlapTilt {
   uint8_t address = 0;
+  bool settling = true;
+  uint32_t started = 0;
   uint32_t last = 0, zeroStart = 0;
   float gravity[3] = {}, reference[3] = {};
   bool pending = true, initialized = false;
@@ -30,7 +33,10 @@ struct FlapTilt {
       address = addr;
       uint8_t id;
       if (read(0x0f, &id, 1) && id == 0x33 &&
-          write(0x23, 0x88) && write(0x20, 0x47)) return; // BDU, high resolution, ±2 g, 50 Hz XYZ
+          write(0x23, 0x88) && write(0x20, 0x47)) { // BDU, high resolution, ±2 g, 50 Hz XYZ
+        started = millis();
+        return;
+      }
     }
     address = 0;
   }
@@ -41,9 +47,15 @@ struct FlapTilt {
     initialized = false;
   }
 
-  float sample(uint32_t now, bool down) {
+  float sample(uint32_t now, bool down, Acceleration &accel) {
     uint8_t bytes[6];
-    if (!address || !read(0x28 | 0x80, bytes, 6)) return NAN;
+    if (!address || !read(0x28 | 0x80, bytes, 6)) {
+      accel = Acceleration();
+      return NAN;
+    }
+    // High-resolution startup takes seven output periods.
+    if (settling && now - started >= 140) settling = false;
+    if (!settling) accel.sample(bytes);
     float norm = 0;
     for (int i = 0; i < 3; ++i) {
       float raw = (int16_t)(bytes[2*i] | (bytes[2*i+1] << 8));

@@ -73,6 +73,7 @@ static_assert(PIN_SOUND != PIN_SERVO, "Move the servo to a separate pin (D2, D8,
 FlapTilt sensor;
 #endif
 float tilt = NAN;
+Acceleration accel;
 
 #if !ARDUINO_USB_CDC_ON_BOOT
 #error Enable USB CDC On Boot to keep Serial off the HX711 pins
@@ -328,7 +329,7 @@ void loop() {
 #if ACCEL_FITTED
   if (now - sensor.last >= 20) {
     sensor.last = now;
-    tilt = sensor.sample(now, lift.state == Lift::DOWN);
+    tilt = sensor.sample(now, lift.state == Lift::DOWN, accel);
   }
 #endif
 #if SOUND_FITTED
@@ -352,7 +353,7 @@ void loop() {
     if (now - lastReport >= 50) lastReport = now;
     if (Serial) {
       char frame[256];
-      lift.json(frame, sizeof frame, now, force, limitG, tilt, level);
+      lift.json(frame, sizeof frame, now, force, limitG, tilt, level, accel);
       Serial.print(frame);
     }
   }
