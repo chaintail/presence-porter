@@ -1,46 +1,89 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lift lab • Live monitor</title>
+<meta name="color-scheme" content="light dark">
+<title data-t>Porter · Live sensors</title>
 <style>
-*{box-sizing:border-box}body{background:#10181e;color:#edf6f4;font:16px system-ui;margin:0 auto;padding:16px;max-width:940px;font-variant-numeric:tabular-nums}
-header,nav,section,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,section{justify-content:space-between}
-h1{font-size:18px;letter-spacing:.12em}small,label,footer{color:#adbfc9}
-button,input{font:inherit;padding:12px;border:1px solid #40535e;border-radius:9px;background:#1d3039;color:inherit;min-width:0}
-button{cursor:pointer;font-weight:650;touch-action:manipulation}button:disabled{opacity:.45}input{width:12em;flex:1}button:active{filter:brightness(1.5)}
-section{padding:18px 0 10px}strong{font-size:clamp(25px,6vw,52px);letter-spacing:-.04em}#grams{color:#59e5bc}
-nav button{flex:1;padding:18px 0;font-size:20px}#stop{background:#ff7464;color:#171e24}#warn{color:#ffc166;min-height:24px}
-article{margin:12px 0;background:#19252d;border-radius:12px;padding:12px}canvas{width:100%;height:115px;display:block}
-footer{font-size:13px;justify-content:space-between}#link{max-width:65%;text-align:right;overflow-wrap:anywhere}
-select{font:inherit;color:inherit;background:#1d3039;border:1px solid #40535e;border-radius:8px;padding:6px}
-#link{overflow-wrap:anywhere} #keys button{min-width:0}
+:root{--bg:#f3f5f6;--card:#fff;--line:#d9e0e4;--grid:#e7ebee;--tx:#0f171c;--mu:#52616a;--btn:#eceff1;--force:#05896a;--limit:#cc3421;--tilt:#1766cc;--cmd:#2f3a42;--sound:#9a6100;--arm:#5b45cf;--padl:#9a6a00;--padr:#7353d1;--go:#1766cc;--rest:#05896a;--pause:#a86400;--halt:#cc3421;--off:#78858e;--onhalt:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1114;--card:#151c21;--line:#27323a;--grid:#212b32;--tx:#eef3f5;--mu:#9aa9b2;--btn:#1e282f;--force:#3fd9aa;--limit:#ff7a66;--tilt:#62b4ff;--cmd:#e3e9ec;--sound:#f2b347;--arm:#ab9dff;--padl:#f2c15f;--padr:#bba8ff;--go:#62b4ff;--rest:#3fd9aa;--pause:#f2b347;--halt:#ff6a57;--off:#7f8d96;--onhalt:#10161a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+input,button,select{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-width:0}
+button{font-weight:650;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}button:not(:disabled):active{filter:brightness(1.25)}
+.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}h1{margin:0;font-size:24px;letter-spacing:.01em}.brand span{color:var(--mu)}
+#link{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu);max-width:22em;overflow-wrap:anywhere}
+#link:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--off)}#link[data-on]:before{background:var(--rest)}
+.conn{display:flex;gap:6px;flex-wrap:wrap}#url{width:12.5em}
+.grid{display:grid;grid-template-columns:minmax(330px,380px) 1fr;gap:14px;padding:14px 18px 8px;height:max(560px,calc(100vh - 60px))}
+.status{--k:var(--off);background:var(--card);border-radius:14px;border-left:8px solid var(--k);padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+[data-kind=go]{--k:var(--go)}[data-kind=rest]{--k:var(--rest)}[data-kind=pause]{--k:var(--pause)}[data-kind=halt]{--k:var(--halt)}
+.lbl{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);font-weight:600}
+#state{font-size:64px;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:var(--k);white-space:nowrap;overflow:hidden}
+#cause{background:color-mix(in srgb,var(--k) 14%,transparent);border-radius:10px;padding:12px 14px}#cause b{display:block;font-size:21px;line-height:1.2}#cause p{margin:6px 0 0}#hint{color:var(--mu)}
+dl{margin:0;display:grid}dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding:8px 0 6px}
+dt{color:var(--mu)}dd{margin:0;font-size:30px;font-weight:750;text-align:right}dd small{display:block;font-size:14px;font-weight:500;color:var(--mu)}
+#grams{color:var(--force)}#grams[data-over]{color:var(--limit)}#tiltNow{color:var(--tilt)}#soundNow{color:var(--sound)}
+#warn{color:var(--pause);font-weight:650}#warn:empty{display:none}
+#keys{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#keys button{padding:16px 0;font-size:20px}
+#stop{background:var(--halt);color:var(--onhalt);border-color:transparent}
+#charts{display:flex;flex-direction:column;gap:10px;min-height:0}
+article{background:var(--card);border-radius:14px;padding:8px 14px 6px;display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+article.big{flex-grow:2.2}article.small{flex:none}
+article>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap;font-size:16px}
+article>div>span{display:flex;gap:14px;flex-wrap:wrap}article i{font-style:normal;font-weight:650}
+.plot{position:relative;flex:1;min-height:0}.small .plot{flex:none;height:46px}canvas{position:absolute;inset:0;width:100%;height:100%}
+.axis{flex:none;position:relative;height:20px;margin:0 14px}
+.foot{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mu);padding:0 32px}
+details{margin:14px 18px 24px;background:var(--card);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:650}details p{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){.top{padding:10px 12px}.conn{width:100%}#url{flex:1 1 100%}#link{max-width:none}.grid{grid-template-columns:1fr;height:auto;padding:12px}#state{font-size:52px}
+article{flex:none}.plot{height:150px;flex:none}.big .plot{height:200px}.small .plot{height:46px}.foot{padding:0 24px}details{margin:12px}}
 </style>
-<header><h1>LIFT / 01</h1><select id="language" aria-label="Language / ภาษา / 語言"><option value="en">English</option><option value="th">ไทย</option><option value="zh-TW">繁體中文</option></select><small id="link" role="status">Disconnected</small></header>
-<nav style="flex-wrap:nowrap"><input aria-label="WebSocket address" id="url" value="ws://192.168.4.1:81/"><button style="flex:none;font-size:15px;padding:12px" id="wifi">Wi-Fi</button><button style="flex:none;font-size:15px;padding:12px" id="serial">USB</button></nav>
-<section><strong id="state">OFFLINE</strong><strong id="grams">— g</strong></section>
+<header class="top"><div class="brand"><h1>Porter</h1><span data-t>Lift · live sensors</span></div>
+<div id="link" role="status">Disconnected</div>
+<div class="conn"><input aria-label="WebSocket address" id="url" value="ws://192.168.4.1:81/"><button id="wifi">Wi-Fi</button><button id="serial">USB</button><button id="close" data-t>Disconnect</button>
+<select id="language" aria-label="Language / ภาษา / 語言"><option value="en">English</option><option value="th">ไทย</option><option value="zh-TW">繁體中文</option></select></div></header>
+<div class="grid">
+<section class="status" id="panel" data-kind="off">
+<div class="lbl" data-t>State</div>
+<div id="state">OFFLINE</div>
+<div id="cause" hidden><b id="causeTitle"></b><p id="causeText"></p><p id="hint"></p></div>
+<dl><div><dt data-t>Force</dt><dd><span id="grams">— g</span><small id="limitNow"></small></dd></div>
+<div id="tiltRow" hidden><dt data-t>Flap tilt</dt><dd><span id="tiltNow"></span><small id="targetNow"></small></dd></div>
+<div id="soundRow" hidden><dt data-t>Sound</dt><dd><span id="soundNow"></span><small data-t>above background</small></dd></div></dl>
 <div id="warn"></div>
-<nav id="keys"><button disabled>UP</button><button disabled id="stop">STOP</button><button disabled>DOWN</button></nav>
-<details style="margin-top:16px"><summary>Setup · limit and calibration</summary>
-<p>Use at IDLE. Unload the saddle, tare, wait two seconds, then add the known mass. CAL requires USB.</p>
-<p><button id="tare">Tare</button> <input style="width:6em" type="number" id="known" aria-label="Known grams" min="1" max="5000" value="500"> <button id="cal" disabled>Calibrate g</button></p>
-<p><input type="number" style="width:6em" id="limit" min="1" max="5000" aria-label="Limit grams" value="1200"> <button id="apply">Set limit g</button></p>
+<nav id="keys"><button disabled data-t>UP</button><button disabled id="stop" data-t>STOP</button><button disabled data-t>DOWN</button></nav>
+</section>
+<main id="charts"><div class="axis"><canvas id="axis"></canvas></div></main>
+</div>
+<div class="foot"><span data-t>Last 15 seconds · newest at right</span></div>
+<details><summary data-t>Setup · limit and calibration</summary>
+<p data-t>Use at IDLE. Unload the saddle, tare, wait two seconds, then add the known mass. CAL requires USB.</p>
+<p><button id="tare" data-t>Tare</button> <input style="width:6em" type="number" id="known" aria-label="Known grams" min="1" max="5000" value="500"> <button id="cal" disabled data-t>Calibrate g</button></p>
+<p><input type="number" style="width:6em" id="limit" min="1" max="5000" aria-label="Limit grams" value="1200"> <button id="apply" data-t>Set limit g</button></p>
 </details>
-<main></main>
-<footer><span>Last 15 seconds · newest at right</span><button id="close">Disconnect</button></footer>
 <script>
 'use strict';
 const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('#keys button')];
+const fin=Number.isFinite, vals=k=>data.map(p=>p[k]).filter(fin);
+const g=v=>fin(v)?Math.round(v)+'\u00a0g':'—\u00a0g', deg=v=>fin(v)?v.toFixed(1)+'°':'—';
+let socket,port,reader,writer,last=-Infinity,data=[],epoch=0,events=[],cause=null,seen={};
 const plots=[
- ['Force · g',['force_g','limit_g'],['#59e5bc','#ff8b79']],
- ['Pads · raw',['fsr_l','fsr_r'],['#ffc166','#bca6ff']],
- ['Arm · °',['angle'],['#66bfff']]
-].map(([title,keys,colors])=>{
- const box=document.createElement('article');
- box.innerHTML='<footer><b>'+title+'</b><span></span></footer><canvas></canvas>';
- document.querySelector('main').append(box);
- return {keys,colors,canvas:box.querySelector('canvas'),value:box.querySelector('span')};
+ {title:'Force · g',cls:'big',series:[{k:'force_g',name:'Live',c:'force',w:3,f:g},{k:'limit_g',name:'Limit',c:'limit',dash:[9,6],f:g}],
+  range:()=>[Math.min(0,...vals('force_g')),Math.max(100,...vals('force_g'),...vals('limit_g'))*1.05],ticks:5,over:true},
+ {title:'Flap tilt · °',show:()=>seen.tilt,series:[{k:'tiltTarget',name:'Commanded',c:'cmd',dash:[7,5],f:deg},{k:'tilt',name:'Measured',c:'tilt',w:3,f:deg}],
+  range:()=>{const a=[...vals('tilt'),...vals('tiltTarget')];return [Math.min(0,...a),Math.max(20,...a)*1.05]},ticks:4,gap:true},
+ {title:'Sound · above background',cls:'small',show:()=>seen.sound,series:[{k:'sound',name:'Level',c:'sound',w:2,area:true,f:v=>fin(v)?Math.round(v):'—'}],
+  range:()=>[0,Math.max(400,...vals('sound'))*1.15],ticks:2},
+ {title:'Arm · °',cls:'small',series:[{k:'angle',name:'Angle',c:'arm',w:2,f:deg}],range:()=>[0,Math.max(45,...vals('angle'))*1.1],ticks:2},
+ {title:'Pads · raw',cls:'small',show:()=>seen.pads,series:[{k:'fsr_l',name:'L',c:'padl',w:2,f:v=>v??'—'},{k:'fsr_r',name:'R',c:'padr',w:2,f:v=>v??'—'}],range:()=>[0,4095],ticks:2,fixed:true}
+];
+plots.forEach(pl=>{
+ const box=pl.box=document.createElement('article');box.className=pl.cls||'';
+ box.innerHTML='<div><b data-t>'+pl.title+'</b><span></span></div><div class="plot"><canvas></canvas></div>';
+ el('charts').insertBefore(box,el('charts').lastElementChild);
+ pl.canvas=box.querySelector('canvas');pl.value=box.querySelector('span');
 });
-let socket,port,reader,writer,last=-Infinity,data=[],epoch=0;
 const translations={
  'Lift lab • Live monitor':['ห้องทดลองยก • ติดตามสด','抬升實驗室 • 即時監測'],
  'WebSocket address':['ที่อยู่ WebSocket','WebSocket 位址'],
@@ -61,16 +104,36 @@ const translations={
  'Force · g':['แรง · g','施力 · g'],'Pads · raw':['แผ่นกด · ค่าดิบ','壓力感測片 · 原始值'],'Arm · °':['แขนยก · °','抬臂角度 · °'],
  Live:['ปัจจุบัน','即時'],Limit:['ขีดจำกัด','上限'],L:['ซ้าย','左'],R:['ขวา','右'],Angle:['มุม','角度']
 };
+const NAMES={STOP:'STOPPED',LIMIT_STOP:'LIMIT STOP',ESTOP:'EMERGENCY STOP'};
+const KIND={LIFTING:'go',RAISING:'go',LOWERING:'go',PAUSED:'pause',STOP:'halt',LIMIT_STOP:'halt',ESTOP:'halt'};
+const CAUSE={
+ force:['Stopped: force over limit',e=>'Force reached '+g(e.force)+'. The limit is '+g(e.limit)+'.','Force'],
+ tilt:['Stopped: flap not where commanded',e=>'Flap measured '+deg(e.tilt)+', commanded '+deg(e.target)+'.','Tilt'],
+ sound:['Paused: sound heard',e=>'Sound level '+(fin(e.sound)?Math.round(e.sound):'—')+' above background. The flap holds its position.','Sound'],
+ command:['Stopped on command',()=>'','Stop'],
+ estop:['Stopped: emergency switch open',()=>'Close the switch, then send RESET over USB.','Emergency stop'],
+ pause:['Paused',()=>'','Pause']
+};
+const HINT={STOP:'Press DOWN to lower.',PAUSED:'Press UP to continue or DOWN to lower.'};
 const language=el('language');
 try{language.value=localStorage.getItem('lift-language')||'en'}catch{}
 function tr(key){return translations[key]?.[language.selectedIndex-1]??key}
-const labels=[...document.querySelectorAll('title,summary,details p:first-of-type,button,main b,body>footer span')].map(node=>[node,node.textContent]);
+const labels=[...document.querySelectorAll('[data-t]')].map(node=>[node,node.textContent]);
 const aria=[...document.querySelectorAll('input[aria-label]')].map(node=>[node,node.getAttribute('aria-label')]);
 let linkText='Disconnected';
 function status(s){linkText=s;el('link').textContent=tr(s)}
+function fit(n){n.style.fontSize='';let s=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth&&s>22)n.style.fontSize=(s-=2)+'px'}
 function display(p){
- el('state').textContent=tr(p?.state??'OFFLINE');
+ const s=p?.state??'OFFLINE';
+ el('state').textContent=language.selectedIndex?tr(s):NAMES[s]??s;fit(el('state'));
+ el('panel').dataset.kind=p?KIND[s]||'rest':'off';
  el('warn').textContent=p?[p.force_g==null?tr('Force unavailable'):'',Math.max(p.fsr_l,p.fsr_r)>1700?tr('wrong hold'):''].filter(Boolean).join(' · '):'';
+ const c=p&&cause&&CAUSE[cause.kind];el('cause').hidden=!c;
+ if(c){el('causeTitle').textContent=tr(c[0]);el('causeText').textContent=c[1](cause);el('hint').textContent=tr(HINT[s]||'')}
+ el('limitNow').textContent=p?tr('Limit')+' '+g(p.limit_g):'';
+ el('tiltRow').hidden=!seen.tilt;el('soundRow').hidden=!seen.sound;
+ el('tiltNow').textContent=deg(p?.tilt);el('targetNow').textContent=tr('Commanded')+' '+deg(p?.tiltTarget);
+ el('soundNow').textContent=fin(p?.sound)?Math.round(p.sound):'—';
 }
 function localize(){
  document.documentElement.lang=language.value;
@@ -84,17 +147,30 @@ localize();
 
 function offline(){
  last=-Infinity;buttons.forEach(b=>b.disabled=true);
- display(null);el('grams').textContent='— g';el('warn').textContent='';
+ display(null);el('grams').textContent='— g';el('grams').removeAttribute('data-over');el('warn').textContent='';
+}
+function reset(){data=[];events=[];cause=null;seen={}}
+function causeOf(p,prev){
+ const src=prev&&p.time-prev.time<300?prev:p, f=data.filter(q=>p.time-q.time<=600).map(q=>q.force_g).filter(fin), s=[p.sound,src.sound].filter(fin);
+ return {time:p.time,kind:p.reason||{LIMIT_STOP:'force',ESTOP:'estop',PAUSED:'pause'}[p.state]||'command',
+  force:f.length?Math.max(...f):p.force_g,limit:p.limit_g,tilt:src.tilt??p.tilt,target:src.tiltTarget??p.tiltTarget,sound:s.length?Math.max(...s):null};
 }
 function frame(line){
  if(line.startsWith('#')){status(line);return}
  let p;try{p=JSON.parse(line)}catch{return}
  if(!p||typeof p.state!=='string'||!Number.isFinite(p.limit_g))return;
- last=performance.now();p.time=last;data.push(p);
+ last=performance.now();p.time=last;
+ const prev=data.at(-1);data.push(p);
  if(data.length>400)data.shift();
+ if(fin(p.tilt))seen.tilt=true;if(fin(p.sound))seen.sound=true;if(p.fsr_l>0||p.fsr_r>0)seen.pads=true;
+ const k=KIND[p.state];
+ if(k!=='halt'&&k!=='pause')cause=null;
+ else if(!cause||prev?.state!==p.state){
+  cause=causeOf(p,prev);if(prev&&prev.state!==p.state)events.push(cause);
+ }
  buttons.forEach(b=>b.disabled=false);
- display(p);el('grams').textContent=(p.force_g??'—')+' g';
- el('grams').style.color=Math.abs(p.force_g)>=p.limit_g?'#ff7464':'#59e5bc';
+ display(p);el('grams').textContent=g(p.force_g);
+ el('grams').toggleAttribute('data-over',Math.abs(p.force_g)>=p.limit_g);
 }
 async function send(s){
  if(socket?.readyState===1)socket.send(s);
@@ -121,7 +197,7 @@ async function closeLink(){
 }
 el('close').onclick=closeLink;
 el('wifi').onclick=async()=>{
- await closeLink();const id=epoch;data=[];
+ await closeLink();const id=epoch;reset();
  try{
   const s=socket=new WebSocket(el('url').value);status('Connecting…');
   s.onopen=()=>{if(id===epoch)status('Wi-Fi · WebSocket')};
@@ -131,7 +207,7 @@ el('wifi').onclick=async()=>{
 };
 el('serial').disabled=!navigator.serial;
 el('serial').onclick=async()=>{
- await closeLink();const id=epoch;data=[];
+ await closeLink();const id=epoch;reset();
  try{
   const p=await navigator.serial.requestPort();
   if(id!==epoch)return;
@@ -145,33 +221,63 @@ el('serial').onclick=async()=>{
   }}finally{r.releaseLock();if(id===epoch){reader=null;await closeLink()}}
  }catch(e){if(id===epoch){await closeLink();status(e.message)}}
 };
+
+const GUT=46,SPAN=15000,nice=x=>{const p=10**Math.floor(Math.log10(x)),m=x/p;return p*[1,1.2,1.5,2,2.5,3,4,5,6,8,10].find(n=>n>=m-1e-9)};
+function surface(cv){
+ const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;
+ cv.width=Math.round(w*d);cv.height=Math.round(h*d);const c=cv.getContext('2d');c.scale(d,d);
+ c.font='600 13px system-ui,sans-serif';c.textBaseline='middle';return [c,w,h];
+}
+function paint(pl,first,now,col){
+ const [c,w,h]=surface(pl.canvas);if(!w||!h)return;
+ const X=t=>GUT+(w-GUT-4)*(1-(now-t)/SPAN), top=first&&events.length?30:8, bot=h-6;
+ const [l0,h0]=pl.range(),st=pl.fixed?(h0-l0)/(pl.ticks-1):nice((h0-l0)/(pl.ticks-1)),lo=Math.floor((l0>-st*.15?Math.max(l0,0):l0)/st)*st,hi=Math.ceil(h0/st)*st,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+ c.textAlign='right';
+ for(let v=lo;v<=hi+st/2;v+=st){c.fillStyle=col('mu');c.fillText(Math.round(v),GUT-8,Y(v));
+  c.fillStyle=col('grid');c.fillRect(GUT,Math.round(Y(v)),w-GUT,1);
+ }
+ for(let s=5;s<15;s+=5)c.fillRect(Math.round(X(now-s*1000)),top,1,bot-top);
+ const segs=keys=>{const out=[];let cur,prev=-Infinity;
+  for(const p of data){if(!keys.every(k=>fin(p[k]))){cur=null;continue}
+   if(!cur||p.time-prev>400)out.push(cur=[]);cur.push([X(p.time),...keys.map(k=>Y(p[k]))]);prev=p.time}
+  return out};
+ c.save();c.beginPath();c.rect(GUT,0,w-GUT,h);c.clip();c.lineJoin='round';
+ if(pl.gap){c.fillStyle=col('tilt');c.globalAlpha=.2;
+  for(const s of segs(['tiltTarget','tilt'])){c.beginPath();s.forEach(([x,a])=>c.lineTo(x,a));for(let i=s.length;i--;)c.lineTo(s[i][0],s[i][2]);c.fill()}
+  c.globalAlpha=1}
+ const stroke=(sr,color)=>{c.strokeStyle=color;c.lineWidth=sr.w||2;c.setLineDash(sr.dash||[]);c.beginPath();
+  for(const s of segs([sr.k]))s.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
+ pl.series.forEach((sr,j)=>{
+  if(sr.area){c.fillStyle=col(sr.c);c.globalAlpha=.22;
+   for(const s of segs([sr.k])){c.beginPath();c.moveTo(s[0][0],bot);s.forEach(([x,y])=>c.lineTo(x,y));c.lineTo(s.at(-1)[0],bot);c.fill()}c.globalAlpha=1}
+  stroke(sr,col(sr.c));
+  if(pl.over&&!j&&data.length){c.save();c.beginPath();c.rect(GUT,0,w,Y(data.at(-1).limit_g));c.clip();stroke(sr,col('limit'));c.restore()}
+ });
+ c.restore();c.setLineDash([]);
+ let edge=-Infinity;
+ for(const e of events){
+  const x=X(e.time);if(x<GUT)continue;const kc=col(e.kind==='sound'||e.kind==='pause'?'pause':'halt');
+  c.fillStyle=kc;c.fillRect(Math.round(x)-1,first?top-6:top,2,bot-(first?top-6:top));
+  if(!first)continue;
+  c.font='700 14px system-ui,sans-serif';const t=tr(CAUSE[e.kind][2]),tw=c.measureText(t).width+16,left=x+tw>w?x-tw:x;
+  if(left<edge+4)continue;edge=left+tw;
+  c.beginPath();c.roundRect(left,1,tw,22,6);c.fill();c.fillStyle=col('onhalt');c.textAlign='left';c.fillText(t,left+8,12.5);
+ }
+}
 setInterval(()=>{
  const now=performance.now();
  if(last!==-Infinity&&now-last>750){offline();status('Telemetry stale')}
- while(data.length&&now-data[0].time>15000)data.shift();
- plots.forEach(({canvas,value,keys,colors},index)=>{
-  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;
-  canvas.width=w*d;canvas.height=h*d;const c=canvas.getContext('2d');c.scale(d,d);
-  const lo=index?0:Math.min(0,...data.map(p=>p.force_g??0));
-  const hi=[Math.max(100,...data.map(p=>Math.max(p.force_g??0,p.limit_g)))*1.1,4095,45][index];
-  const y=v=>h-9-(v-lo)/(hi-lo)*(h-20);
-  c.font='11px system-ui';
-  for(let i=0;i<=2;i++){
-   const v=lo+(hi-lo)*i/2;c.fillStyle='#92a7b4';c.fillText(Math.round(v),0,y(v)+4);
-   c.fillStyle='#31434e';c.fillRect(40,y(v),w-40,1);
-  }
-  value.replaceChildren();
-  keys.forEach((k,j)=>{
-   const span=document.createElement('span');span.style.color=colors[j];
-   span.textContent=' '+tr([['Live','Limit'],['L','R'],['Angle']][index][j])+' '+(last===-Infinity?'—':data.at(-1)?.[k]??'—');value.append(span);
-   c.strokeStyle=colors[j];c.lineWidth=2;c.setLineDash(k==='limit_g'?[6,4]:[]);c.beginPath();
-   let prev=-Infinity;
-   for(const p of data){
-    if(p[k]==null){prev=-Infinity;continue}
-    const x=w-(now-p.time)/15000*(w-40);
-    if(p.time-prev>400)c.moveTo(x,y(p[k]));else c.lineTo(x,y(p[k]));prev=p.time;
-   }c.stroke();
-  });
+ while(data.length&&now-data[0].time>SPAN)data.shift();
+ while(events.length&&now-events[0].time>SPAN)events.shift();
+ el('link').toggleAttribute('data-on',last!==-Infinity);
+ const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue('--'+n).trim();
+ const vis=plots.filter(pl=>(pl.box.hidden=pl.show?!pl.show():false,!pl.box.hidden));
+ vis.forEach((pl,i)=>{
+  paint(pl,!i,now,col);
+  pl.value.replaceChildren(...pl.series.map(sr=>{const s=document.createElement('i');s.style.color=col(sr.c);
+   s.textContent=tr(sr.name)+' '+(last===-Infinity?'—':sr.f(data.at(-1)?.[sr.k]));return s}));
  });
+ const [c,w]=surface(el('axis'));c.fillStyle=col('mu');
+ for(let s=0;s<=15;s+=5){const x=GUT+(w-GUT-4)*(1-s/15);c.textAlign=s?s==15?'left':'center':'right';c.fillText(s?'−'+s+' s':tr('now'),x,10)}
 },80);
 </script></html>
