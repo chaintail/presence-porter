@@ -12,11 +12,25 @@
 #define LOAD_CELL_FITTED 1    // Set to 0 for unloaded servo checks
 #endif
 
+#ifndef ACCEL_FITTED
+#define ACCEL_FITTED 0
+#endif
+#ifndef TILT_STOP_ENABLED
+#define TILT_STOP_ENABLED 0
+#endif
+#define TILT_MISMATCH_DEG 12
+#define TILT_GAIN 1.0f  // Engineer measures flap degrees per servo degree once.
+
 // Install U8g2 by oliver. Select XIAO_ESP32S3 with USB CDC On Boot enabled.
 #include <Arduino.h>
 #include <esp_arduino_version.h>
 #include <U8g2lib.h>
 #include "Lift.h"
+#if ACCEL_FITTED
+#include "Tilt.h"
+FlapTilt sensor;
+#endif
+float tilt = NAN;
 
 #if !ARDUINO_USB_CDC_ON_BOOT
 #error Enable USB CDC On Boot to keep Serial off the HX711 pins
@@ -34,8 +48,14 @@ int64_t sum = 0;
 uint32_t lastSample = 0;
 
 void beginAverage(float grams) {
-  if (!LOAD_CELL_FITTED || lift.state != Lift::DOWN || remaining ||
-      (grams && !tared)) return;
+  if (lift.state != Lift::DOWN || remaining || (grams && !tared)) return;
+#if ACCEL_FITTED
+  if (!grams) {
+    sensor.tare(millis());
+    tilt = NAN;
+  }
+#endif
+  if (!LOAD_CELL_FITTED) return;
   mass = grams;
   remaining = 10;
   sum = 0;
@@ -146,14 +166,17 @@ void button(uint32_t now) {
 }
 
 void command(const char *line) {
-  if (!strcmp(line, "s")) lift.stop();
-  else if (!strcmp(line, "d")) requestDown();
-  else if (!strcmp(line, "u")) lift.up(safeToMove());
-  else if (!strcmp(line, "t")) beginAverage(0);
+  if (!strcmp(line, "s") || !strcmp(line, "STOP")) lift.stop();
+  else if (!strcmp(line, "d") || !strcmp(line, "DOWN")) requestDown();
+  else if (!strcmp(line, "u") || !strcmp(line, "UP")) lift.up(safeToMove());
+  else if (!strcmp(line, "t") || !strcmp(line, "TARE")) beginAverage(0);
   else {
     char key, extra;
+    if (!strncmp(line, "LIMIT ", 6)) { key = 'l'; line += 6; }
+    else if (!strncmp(line, "CAL ", 4)) { key = 'c'; line += 4; }
+    else key = *line++;
     float grams;
-    if (sscanf(line, "%c %f %c", &key, &grams, &extra) != 2 ||
+    if (sscanf(line, "%f %c", &grams, &extra) != 1 ||
         !(grams >= 1 && grams <= 5000)) return;
     if (key == 'l') limitG = grams;
     if (key == 'c') beginAverage(grams);
@@ -191,10 +214,20 @@ void screen(uint32_t now) {
     oled.clearBuffer();
     oled.setFont(u8g2_font_helvB10_tr);
     oled.drawStr(0, 12, lift.name());
-    oled.setCursor(76, 12);
+    oled.setFont(u8g2_font_6x10_tr);
+    if (stop) oled.drawStr(40, 12, lift.reason);
+    oled.setCursor(88, 12);
     oled.print((int)limitG);
     oled.print(" g");
+#if ACCEL_FITTED
+    oled.setCursor(90, 30);
+    if (isfinite(tilt)) oled.print(tilt, 1);
+    else oled.print("--");
+    oled.drawStr(90, 42, "deg");
+    oled.setFont(u8g2_font_helvB18_tr);
+#else
     oled.setFont(u8g2_font_logisoso24_tf);
+#endif
     oled.setCursor(0, 45);
     if (isfinite(force)) oled.print(force, 0);
     else oled.print("--");
@@ -216,28 +249,40 @@ void setup() {
   outputs(millis());
   oled.setBusClock(400000);
   oled.begin();
+#if ACCEL_FITTED
+  sensor.begin();
+#endif
   if (LOAD_CELL_FITTED) {
     pinMode(PIN_HX_DT, INPUT_PULLUP);
     pinMode(PIN_HX_SCK, OUTPUT);
     digitalWrite(PIN_HX_SCK, LOW);
-    beginAverage(0);
   }
+  beginAverage(0);
   lastMove = millis();
 }
 
 void loop() {
   uint32_t now = millis();
   if (LOAD_CELL_FITTED) readCell(now);
+#if ACCEL_FITTED
+  if (now - sensor.last >= 20) {
+    sensor.last = now;
+    tilt = sensor.sample(now, lift.state == Lift::DOWN);
+  }
+#endif
   serialInput();
   button(now);
-  lift.tick((now - lastMove) * .001f, safeToMove());
+  lift.tick((now - lastMove) * .001f, safeToMove(), now, tilt);
   lastMove = now;
   outputs(now);
-  if (now - lastReport >= 100) {
-    lastReport += 100;
-    if (now - lastReport >= 100) lastReport = now;
-    if (Serial) Serial.printf("%lu,%.1f,%.1f,%s\n", (unsigned long)now,
-                              force, lift.angle(), lift.name());
+  if (now - lastReport >= 50) {
+    lastReport += 50;
+    if (now - lastReport >= 50) lastReport = now;
+    if (Serial) {
+      char frame[256];
+      lift.json(frame, sizeof frame, now, force, limitG, tilt);
+      Serial.print(frame);
+    }
   }
   screen(now);
 }

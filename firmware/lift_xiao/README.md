@@ -21,8 +21,14 @@ In Arduino IDE select **XIAO_ESP32S3** from the Espressif ESP32 package, enable 
 5. Set the total load limit with `l 300` (300 g default). Place the doll on the pad and check that its resting load is below the limit.
 6. Tap to lift. Press gently on the pad until the reading crosses the limit. Check for a beep, up to 4° of backoff and an inverted STOP that stays latched. Release pressure and tap to return down. Repeat at UP and while lowering.
 
-## Controls
+## USB chart and controls
 
-Tap to reverse direction. Tare and calibrate only at DOWN. USB serial at 115200 sends `ms,force_g,angle,state` at 10 Hz. The angle is commanded. Unavailable readings show as `nan` on USB and `--` on screen.
+Close Serial Monitor. Open `web/index.html` in desktop Chrome or Edge, click **USB** and choose the XIAO (115200 baud). Check zero and limit after reconnecting. The chart receives JSON at 20 Hz. Arm shows servo travel from DOWN. Missing readings are `null` on USB and `--` on the OLED.
 
-Send one command per line. Use `u` to lift, `d` to lower or clear STOP after unloading, and `s` to stop in place. The `c` and `l` settings last until reboot. A stale or invalid cell reading also trips STOP above DOWN. Restore the signal before resetting.
+Tap to reverse or send one command per line. Use `UP` (`u`), `STOP` (`s`) or `DOWN` (`d`). At DOWN use `TARE` (`t`) or `CAL 345` (`c 345`). Calibration and `LIMIT 300` (`l 300`) last until reboot. A stale or invalid cell reading also trips STOP above DOWN. Restore the signal and unload before clearing STOP with DOWN.
+
+## Flap tilt
+
+Plug a Grove LIS3DHTR into an **I²C Grove** port shared with the OLED (D4/D5). Stick it flat on the flap. Set `ACCEL_FITTED 1` and flash. The driver checks 0x19 then 0x18. Hold the flap still at DOWN for boot or tare until the OLED shows about 0°.
+
+Measure `TILT_GAIN` once. Lift unloaded, let the flap settle at UP and divide measured tilt by servo travel (e.g. 24° / 30° = 0.8). Set the gain and verify `tiltTarget` against `tilt` before setting `TILT_STOP_ENABLED 1`. The accelerometer and tilt stop both default off. A difference over 12° for 400 ms during LIFTING or UP latches STOP with reason `tilt`. Missing tilt disables this check.
