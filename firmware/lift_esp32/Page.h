@@ -16,7 +16,7 @@ button{font-weight:650;cursor:pointer;touch-action:manipulation}button:disabled{
 #link{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu);max-width:22em;overflow-wrap:anywhere}
 #link:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--off)}#link[data-on]:before{background:var(--rest)}
 .conn{display:flex;gap:6px;flex-wrap:wrap}#url{width:12.5em}
-.grid{display:grid;grid-template-columns:minmax(330px,380px) 1fr;gap:14px;padding:14px 18px 8px;height:max(560px,calc(100vh - 60px))}
+.grid{display:grid;grid-template-columns:minmax(330px,380px) 1fr 168px;gap:14px;padding:14px 18px 8px;height:max(560px,calc(100vh - 60px))}
 .status{--k:var(--off);background:var(--card);border-radius:14px;border-left:8px solid var(--k);padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
 [data-kind=go]{--k:var(--go)}[data-kind=rest]{--k:var(--rest)}[data-kind=pause]{--k:var(--pause)}[data-kind=halt]{--k:var(--halt)}
 .lbl{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);font-weight:600}
@@ -28,7 +28,9 @@ dt{color:var(--mu)}dd{margin:0;font-size:30px;font-weight:750;text-align:right}d
 #warn{color:var(--pause);font-weight:650}#warn:empty{display:none}
 #keys{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#keys button{padding:16px 0;font-size:20px}
 #stop{background:var(--halt);color:var(--onhalt);border-color:transparent}
-#charts{display:flex;flex-direction:column;gap:10px;min-height:0}
+#charts{display:flex;flex-direction:column;gap:10px;min-height:0;grid-area:1/2}
+#meter{--z:var(--force);grid-area:1/3;background:var(--card);border-radius:14px;padding:16px 12px 12px;display:flex;flex-direction:column;min-height:0}#meter[data-zone=near]{--z:var(--pause)}#meter[data-zone=over]{--z:var(--limit)}#meter[data-zone=none]{--z:var(--off)}
+#pct{font-size:44px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--z);white-space:nowrap;overflow:hidden}#meter small{color:var(--mu);font-size:14px}.bar{position:relative;flex:1;min-height:0;margin-top:12px}
 article{background:var(--card);border-radius:14px;padding:8px 14px 6px;display:flex;flex-direction:column;flex:1 1 0;min-height:0}
 article.big{flex-grow:2.2}article.small{flex:none}
 article>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap;font-size:16px}
@@ -38,6 +40,7 @@ article>div>span{display:flex;gap:14px;flex-wrap:wrap}article i{font-style:norma
 .foot{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mu);padding:0 32px}
 details{margin:14px 18px 24px;background:var(--card);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:650}details p{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:760px){.top{padding:10px 12px}.conn{width:100%}#url{flex:1 1 100%}#link{max-width:none}.grid{grid-template-columns:1fr;height:auto;padding:12px}#state{font-size:52px}
+#charts,#meter{grid-area:auto}#meter{flex-flow:row wrap;align-items:baseline;gap:0 12px;padding:12px 14px}#pct{font-size:36px}.bar{flex:none;width:100%;height:68px;margin-top:6px}
 article{flex:none}.plot{height:150px;flex:none}.big .plot{height:200px}.small .plot{height:46px}.foot{padding:0 24px}details{margin:12px}}
 </style>
 <header class="top"><div class="brand"><h1>Porter</h1><span data-t>Lift · live sensors</span></div>
@@ -55,6 +58,7 @@ article{flex:none}.plot{height:150px;flex:none}.big .plot{height:200px}.small .p
 <div id="warn"></div>
 <nav id="keys"><button disabled data-t>UP</button><button disabled id="stop" data-t>STOP</button><button disabled data-t>DOWN</button></nav>
 </section>
+<section id="meter" role="meter" aria-label="Force" aria-valuemin="0"><div class="lbl" data-t>Force</div><div id="pct">—</div><small data-t>of limit</small><div class="bar"><canvas id="bar"></canvas></div></section>
 <main id="charts"><div class="axis"><canvas id="axis"></canvas></div></main>
 </div>
 <div class="foot"><span data-t>Last 15 seconds · newest at right</span></div>
@@ -65,6 +69,8 @@ article{flex:none}.plot{height:150px;flex:none}.big .plot{height:200px}.small .p
 </details>
 <script>
 'use strict';
+// Force meter: the near-limit band starts at NEAR × limit; the column's full height is TOP × limit.
+const NEAR=0.75,TOP=1.25;
 const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('#keys button')];
 const fin=Number.isFinite, vals=k=>data.map(p=>p[k]).filter(fin);
 const g=v=>fin(v)?Math.round(v)+'\u00a0g':'—\u00a0g', deg=v=>fin(v)?v.toFixed(1)+'°':'—';
@@ -148,7 +154,7 @@ localize();
 
 function offline(){
  last=-Infinity;buttons.forEach(b=>b.disabled=true);
- display(null);el('grams').textContent='— g';el('grams').removeAttribute('data-over');el('warn').textContent='';
+ display(null);meter(null);el('grams').textContent='— g';el('grams').removeAttribute('data-over');el('warn').textContent='';
 }
 function reset(){data=[];events=[];cause=null;seen={}}
 function causeOf(p,prev){
@@ -170,7 +176,7 @@ function frame(line){
   cause=causeOf(p,prev);if(prev&&prev.state!==p.state)events.push(cause);
  }
  buttons.forEach(b=>b.disabled=false);
- display(p);el('grams').textContent=g(p.force_g);
+ display(p);meter(p);el('grams').textContent=g(p.force_g);
  el('grams').toggleAttribute('data-over',Math.abs(p.force_g)>=p.limit_g);
 }
 async function send(s){
@@ -265,7 +271,30 @@ function paint(pl,first,now,col){
   c.beginPath();c.roundRect(left,1,tw,22,6);c.fill();c.fillStyle=col('onhalt');c.textAlign='left';c.fillText(t,left+8,12.5);
  }
 }
+function meter(p){
+ const f=p?.force_g,L=p?.limit_g,on=L>0,ok=on&&fin(f),z=ok?f>=L?'over':f>=NEAR*L?'near':'':'none',m=el('meter');
+ m.dataset.zone=z;el('pct').textContent=ok?String(Math.round(f/L*100)).replace('-','−')+'%':'—';fit(el('pct'));
+ on?m.setAttribute('aria-valuemax',L):m.removeAttribute('aria-valuemax');
+ ok?m.setAttribute('aria-valuenow',f):m.removeAttribute('aria-valuenow');
+ const [c,w,h]=surface(el('bar'));if(!w||!h)return;
+ const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue('--'+n).trim();
+ // Vertical column on wide screens, horizontal bar when the box is wider than tall. a,b: distance from the zero end.
+ const up=h>w,B=up?48:30,len=up?h-2:w,P=v=>Math.max(0,Math.min(1,v/(TOP*L)))*len,box=(a,b,t=B)=>up?[0,h-1-b,t,b-a]:[a,0,b-a,t];
+ c.beginPath();c.roundRect(...box(0,len),6);c.fillStyle=col('grid');c.fill();
+ if(!on)return;
+ c.save();c.clip();c.globalAlpha=.3;
+ c.fillStyle=col('pause');c.fillRect(...box(P(NEAR*L),P(L)));c.fillStyle=col('limit');c.fillRect(...box(P(L),len));c.globalAlpha=1;
+ if(ok&&f>0){c.fillStyle=col(z==='over'?'limit':z?'pause':'force');c.fillRect(...box(0,P(f)))}
+ c.restore();
+ for(const [v,name,k] of [[NEAR*L,'Near limit','pause'],[L,'Limit','limit']]){
+  const d=P(v);c.fillStyle=col('card');c.fillRect(...box(d-3,d+3));c.fillStyle=col(k);c.fillRect(...box(d-1.5,d+1.5,B+8));
+  const x=up?B+10:d+(k==='pause'?-4:4),y=up?h-1-d:B+14;c.textAlign=up||k==='limit'?'left':'right';
+  c.font='700 15px system-ui,sans-serif';c.fillText(tr(name),x,y-(up?10:0));
+  c.font='600 13px system-ui,sans-serif';c.fillStyle=col('mu');c.fillText(g(v),x,y+(up?9:17));
+ }
+}
 setInterval(()=>{
+ meter(last===-Infinity?null:data.at(-1));
  const now=performance.now();
  if(last!==-Infinity&&now-last>750){offline();status('Telemetry stale')}
  while(data.length&&now-data[0].time>SPAN)data.shift();
