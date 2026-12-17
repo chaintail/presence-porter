@@ -10,7 +10,61 @@
 #define ANGLE_UP 50
 #include "../firmware/lift_xiao/Lift.h"
 
+#define SOUND_THRESHOLD 200
+#define SOUND_HOLD_MS 80
+#include "../firmware/lift_xiao/Sound.h"
+
+void testSound() {
+  Sound sound;
+  assert(!sound.sample(0, 1000, false));
+  assert(!sound.sample(10, 1500, true));  // One click.
+  assert(!sound.sample(20, 1000, true));
+  for (int ms = 30; ms < 110; ++ms)
+    assert(!sound.sample(ms, 1500, true));
+  assert(sound.sample(110, 1500, true));
+  sound.mute(110);
+  for (int ms = 111; ms < 500; ++ms)
+    assert(!sound.sample(ms, 1500, true));
+  assert(sound.sample(500, 1500, true));
+  assert(!sound.sample(510, 1500, false));
+
+  Lift lift;
+  lift.tick(.01f, true, 0, NAN, true);
+  assert(lift.state == Lift::DOWN);
+  lift.up(true);
+  for (int i = 0; i < 60; ++i) lift.tick(.01f, true);
+  float angle = lift.angle();
+  lift.tick(.01f, true, 600, 27, true);
+  assert(lift.state == Lift::PAUSED && !strcmp(lift.reason, "sound"));
+  lift.tick(.01f, true);
+  assert(lift.angle() == angle);
+  char frame[256];
+  lift.json(frame, sizeof frame, 610, 123, 300, 27, sound.level);
+  char expected[32];
+  snprintf(expected, sizeof expected, "\"sound\":%d}", sound.level);
+  assert(strstr(frame, "\"state\":\"PAUSED\"") && strstr(frame, expected));
+  fputs(frame, stdout);
+  lift.up(true);
+  assert(lift.state == Lift::LIFTING && !*lift.reason);
+  for (int i = 0; i < 100; ++i) lift.tick(.01f, true);
+  assert(lift.state == Lift::UP);
+  lift.tick(.01f, true, 1700, NAN, true);
+  assert(lift.state == Lift::PAUSED && lift.travel == lift.span);
+  lift.up(true);
+  assert(lift.state == Lift::UP && !*lift.reason);
+  lift.tick(.01f, true, 1800, NAN, true);
+  lift.down();
+  lift.tick(.01f, true, 1810, NAN, true);
+  assert(lift.state == Lift::LOWERING && !*lift.reason);
+  lift.up(true);
+  lift.tick(.01f, true, 1900, NAN, true);
+  lift.tick(.01f, false);
+  lift.up(true);
+  assert(lift.state == Lift::STOP && !strcmp(lift.reason, "force"));
+}
+
 int main() {
+  testSound();
   Lift lift;
   lift.up(false);
   assert(lift.state == Lift::DOWN);
@@ -35,6 +89,7 @@ int main() {
 
   char frame[256];
   lift.json(frame, sizeof frame, 50, NAN, 300, NAN);
+  assert(strstr(frame, "\"sound\":null"));
   assert(strstr(frame, "\"force_g\":null") && strstr(frame, "\"tilt\":null"));
   for (auto phase : {Lift::LIFTING, Lift::UP, Lift::LOWERING}) {
     lift.up(true);

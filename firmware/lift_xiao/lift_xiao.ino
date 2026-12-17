@@ -1,4 +1,15 @@
+#ifndef PIN_SERVO
 #define PIN_SERVO  D0  // Servo signal, change to suit the harness
+#endif
+#ifndef PIN_SOUND
+#define PIN_SOUND A0
+#endif
+#ifndef SOUND_FITTED
+#define SOUND_FITTED 0
+#endif
+#define SOUND_THRESHOLD 200  // 12-bit ADC counts above the running background
+#define SOUND_HOLD_MS 80
+
 #define PIN_HX_DT  D7  // HX711 DOUT on Grove RX
 #define PIN_HX_SCK D6  // HX711 clock on Grove TX
 #define PIN_BUTTON D1  // Expansion board button, active low
@@ -26,6 +37,37 @@
 #include <esp_arduino_version.h>
 #include <U8g2lib.h>
 #include "Lift.h"
+#if SOUND_FITTED
+#include "Sound.h"
+Sound sound;
+// Both ESP32 cores declare the header names as C++ constants, invisible to #if.
+#define XIAO_GPIO_D0 1
+#define XIAO_GPIO_A0 1
+#define XIAO_GPIO_D1 2
+#define XIAO_GPIO_A1 2
+#define XIAO_GPIO_D2 3
+#define XIAO_GPIO_A2 3
+#define XIAO_GPIO_D3 4
+#define XIAO_GPIO_A3 4
+#define XIAO_GPIO_D4 5
+#define XIAO_GPIO_A4 5
+#define XIAO_GPIO_D5 6
+#define XIAO_GPIO_A5 6
+#define XIAO_GPIO_D6 43
+#define XIAO_GPIO_D7 44
+#define XIAO_GPIO_D8 7
+#define XIAO_GPIO_A8 7
+#define XIAO_GPIO_D9 8
+#define XIAO_GPIO_A9 8
+#define XIAO_GPIO_D10 9
+#define XIAO_GPIO_A10 9
+#define HEADER_GPIO_(pin) XIAO_GPIO_##pin
+#define HEADER_GPIO(pin) HEADER_GPIO_(pin)
+#if HEADER_GPIO(PIN_SOUND) && HEADER_GPIO(PIN_SOUND) == HEADER_GPIO(PIN_SERVO)
+#error "Servo and sound share a pin (D0 is A0). Move the servo to D2, D8, D9 or D10 with no SD card installed."
+#endif
+static_assert(PIN_SOUND != PIN_SERVO, "Move the servo to a separate pin (D2, D8, D9 or D10 without SD).");
+#endif
 #if ACCEL_FITTED
 #include "Tilt.h"
 FlapTilt sensor;
@@ -121,11 +163,21 @@ void setupPwm() {
 }
 
 void outputs(uint32_t now) {
-  static bool stopped = false;
-  static uint32_t beepStart;
-  if (!stopped && lift.state == Lift::STOP) beepStart = now;
-  stopped = lift.state == Lift::STOP;
-  int buzz = stopped && now - beepStart < 200 ? 128 : 0;
+  static Lift::State previous = Lift::DOWN;
+  static uint32_t beepStart, duration;
+  if (previous != lift.state) {
+    if (lift.state == Lift::STOP || lift.state == Lift::PAUSED) {
+      beepStart = now;
+      duration = lift.state == Lift::STOP ? 200 : 60;
+    }
+    previous = lift.state;
+  }
+#if SOUND_FITTED
+  if (duration) sound.mute(now);
+#endif
+  if (now - beepStart >= duration) duration = 0;
+  int buzz = duration ? 128 : 0;
+
   float us = 1500 + (lift.angle() - 90) * 10;
   int duty = lroundf(us * 16384 / 20000);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -158,7 +210,7 @@ void button(uint32_t now) {
     held = true;
     beginAverage(0);
   } else if (!low && pressed && !held) {
-    if (lift.state == Lift::DOWN || lift.state == Lift::LOWERING)
+    if (lift.state == Lift::DOWN || lift.state == Lift::LOWERING || lift.state == Lift::PAUSED)
       lift.up(safeToMove());
     else requestDown();
   }
@@ -232,6 +284,12 @@ void screen(uint32_t now) {
     if (isfinite(force)) oled.print(force, 0);
     else oled.print("--");
     oled.print(" g");
+#if SOUND_FITTED
+    oled.drawFrame(88, 15, 40, 4);
+    int width = min(38, sound.level * 30 / SOUND_THRESHOLD);
+    if (width) oled.drawBox(89, 16, width, 2);
+    oled.drawVLine(119, 14, 6);
+#endif
     oled.drawFrame(0, 52, 128, 10);
     if (isfinite(force))
       oled.drawBox(1, 53, (int)fminf(126, 96 * fabsf(force) / limitG), 8);
@@ -245,6 +303,9 @@ uint32_t lastMove, lastReport;
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+#if SOUND_FITTED
+  analogReadResolution(12);
+#endif
   setupPwm();
   outputs(millis());
   oled.setBusClock(400000);
@@ -270,9 +331,20 @@ void loop() {
     tilt = sensor.sample(now, lift.state == Lift::DOWN);
   }
 #endif
+#if SOUND_FITTED
+  Lift::State previous = lift.state;
+#endif
   serialInput();
   button(now);
-  lift.tick((now - lastMove) * .001f, safeToMove(), now, tilt);
+  bool loud = false;
+  int level = -1;
+#if SOUND_FITTED
+  if (previous != lift.state && (lift.state == Lift::LIFTING || lift.state == Lift::LOWERING))
+    sound.mute(now);
+  loud = sound.sample(now, analogRead(PIN_SOUND), lift.state == Lift::LIFTING || lift.state == Lift::UP);
+  level = sound.level;
+#endif
+  lift.tick((now - lastMove) * .001f, safeToMove(), now, tilt, loud);
   lastMove = now;
   outputs(now);
   if (now - lastReport >= 50) {
@@ -280,7 +352,7 @@ void loop() {
     if (now - lastReport >= 50) lastReport = now;
     if (Serial) {
       char frame[256];
-      lift.json(frame, sizeof frame, now, force, limitG, tilt);
+      lift.json(frame, sizeof frame, now, force, limitG, tilt, level);
       Serial.print(frame);
     }
   }

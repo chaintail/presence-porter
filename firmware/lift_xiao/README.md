@@ -32,3 +32,10 @@ Tap to reverse or send one command per line. Use `UP` (`u`), `STOP` (`s`) or `DO
 Plug a Grove LIS3DHTR into an **I²C Grove** port shared with the OLED (D4/D5). Stick it flat on the flap. Set `ACCEL_FITTED 1` and flash. The driver checks 0x19 then 0x18. Hold the flap still at DOWN for boot or tare until the OLED shows about 0°.
 
 Measure `TILT_GAIN` once. Lift unloaded, let the flap settle at UP and divide measured tilt by servo travel (e.g. 24° / 30° = 0.8). Set the gain and verify `tiltTarget` against `tilt` before setting `TILT_STOP_ENABLED 1`. The accelerometer and tilt stop both default off. A difference over 12° for 400 ms during LIFTING or UP latches STOP with reason `tilt`. Missing tilt disables this check.
+
+## Sound pause
+
+- Set `SOUND_FITTED 1` and plug the Grove Sound Sensor v1.6 into A0/D0. Place it near the doll’s head, away from the servo and buzzer.
+- A0 and D0 share a pin. Move the servo signal and set `PIN_SERVO` to D8, D9, D10 or D2 with the SD slot empty.
+- Watch `sound` in Serial Monitor. Set `SOUND_THRESHOLD` above normal room and motor noise. Start at 200 counts above background on the 12-bit ADC.
+- After 80 ms of loud sound during LIFTING or UP, the lift beeps once and holds PAUSED. Tap or send UP to resume, or send DOWN to lower. Listening resumes 300 ms after motion starts or a beep ends.

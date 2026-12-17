@@ -5,7 +5,7 @@
 
 // Travel is measured from DOWN, even for a reversed servo linkage.
 struct Lift {
-  enum State { DOWN, LIFTING, UP, LOWERING, STOP };
+  enum State { DOWN, LIFTING, UP, LOWERING, STOP, PAUSED };
   State state = DOWN;
   const char *reason = "";
   bool mismatch = false;
@@ -17,24 +17,28 @@ struct Lift {
     return ANGLE_DOWN + (ANGLE_UP > ANGLE_DOWN ? travel : -travel);
   }
   const char *name() const {
-    static const char *words[] = {"DOWN", "LIFTING", "UP", "LOWERING", "STOP"};
+    static const char *words[] = {"DOWN", "LIFTING", "UP", "LOWERING", "STOP", "PAUSED"};
     return words[state];
   }
   float tiltTarget() const { return travel * TILT_GAIN; }
 
-  void json(char *buf, size_t size, uint32_t now, float force, float limit, float tilt) const {
+  void json(char *buf, size_t size, uint32_t now, float force, float limit, float tilt, int sound = -1) const {
+    char counts[12] = "null";
+    if (sound >= 0) snprintf(counts, sizeof counts, "%d", sound);
     char grams[48] = "null", degrees[12] = "null";
     if (isfinite(force)) snprintf(grams, sizeof grams, "%.1f", force);
     if (isfinite(tilt)) snprintf(degrees, sizeof degrees, "%.1f", tilt);
     snprintf(buf, size,
              "{\"t\":%lu,\"state\":\"%s\",\"angle\":%.1f,\"force_g\":%s,"
              "\"fsr_l\":0,\"fsr_r\":0,\"limit_g\":%g,\"tilt\":%s,"
-             "\"tiltTarget\":%.1f,\"reason\":\"%s\"}\n",
-             (unsigned long)now, name(), travel, grams, limit, degrees, tiltTarget(), reason);
+             "\"tiltTarget\":%.1f,\"reason\":\"%s\",\"sound\":%s}\n",
+             (unsigned long)now, name(), travel, grams, limit, degrees, tiltTarget(), reason, counts);
   }
 
   void up(bool safe) {
-    if (safe && state != STOP && travel < span) state = LIFTING;
+    if (!safe || state == STOP) return;
+    reason = "";
+    state = travel < span ? LIFTING : UP;
   }
   void down() {
     reason = "";
@@ -47,9 +51,9 @@ struct Lift {
     mismatch = false;
   }
 
-  void tick(float seconds, bool safe, uint32_t now = 0, float tilt = NAN) {
+  void tick(float seconds, bool safe, uint32_t now = 0, float tilt = NAN, bool loud = false) {
     if (state == STOP || state == DOWN) return;
-    bool badTilt = TILT_STOP_ENABLED && (state == LIFTING || state == UP) &&
+    bool badTilt = TILT_STOP_ENABLED && (state == LIFTING || state == UP || state == PAUSED) &&
                    isfinite(tilt) && fabsf(tilt - tiltTarget()) > TILT_MISMATCH_DEG;
     if (badTilt && !mismatch) mismatchStart = now;
     mismatch = badTilt;
@@ -57,6 +61,11 @@ struct Lift {
         (mismatch && now - mismatchStart >= 400)) {
       travel = fmaxf(0, travel - 4);
       stop(safe ? "tilt" : "force");
+      return;
+    }
+    if (loud && (state == LIFTING || state == UP)) {
+      state = PAUSED;
+      reason = "sound";
       return;
     }
     const float step = 30 * fminf(seconds, 0.04f);
