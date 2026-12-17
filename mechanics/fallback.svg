@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="235mm" viewBox="0 0 210 235">
+<rect width="210" height="235" fill="white"/>
+<style>text{font:3.6px sans-serif;fill:#152936}.title{font:bold 5px sans-serif} .part{fill:#eaf1f3;stroke:#1c3948;stroke-width:.35}.hole{fill:white;stroke:#152936;stroke-width:.25}.axis{stroke:#bd5628;stroke-dasharray:2 1;stroke-width:.3;fill:none}</style>
+<text class="title" x="10" y="10">Lift • side templates / mm / print at 100%</text>
+<text x="10" y="18">Verify this line measures 50 mm</text><path d="M75 15v4m0 -2h50m0 -2v4" stroke="black" stroke-width=".35"/>
+<g transform="translate(30 66)">
+<path class="part" d="M0 -16H50V16H0A16 16 0 0 1 0 -16Z"/>
+<g class="hole"><circle r="4.5"/><circle cx="9" r="1.7"/><circle cx="-9" r="1.7"/><circle cy="9" r="1.7"/><circle cy="-9" r="1.7"/></g>
+<rect x="30" y="-28.7" width="80" height="12.7" fill="#dde3eb" stroke="#456" stroke-width=".3"/>
+<rect class="part" x="90" y="-34.7" width="20" height="6"/>
+<path class="axis" d="M-18 0H54 M0 -20V18 M35 -30V16 M45 -30V16 M95 -37V-16 M105 -37V-16 M0 -41H100V-35 M0 -43V-39"/>
+<text x="30" y="-42">100 pivot to contact</text>
+<text x="50" y="-21">80 × 12.7 bar</text>
+<text x="15" y="8">32 tall</text>
+<text x="55" y="0">M5 up at x 35, 45</text>
+<text x="55" y="6">20 thick • drill on midplane</text>
+<text x="113" y="-31">20 × 32 × 6 saddle</text>
+<text x="113" y="-24">M4 down at x 95, 105</text>
+<text x="113" y="-17">Apply load at x 100 ↓</text>
+</g>
+<text x="10" y="91">Arm • 66 overall, R16 heel. Ø9 center, 4 × Ø3.4 on Ø18 circle. Copy actual disc if different.</text>
+<text x="10" y="98">Laminate to 20 mm. Keep the entire sensing span and free end clear of the arm.</text>
+<g transform="translate(14 111)">
+<rect class="part" width="78" height="70"/>
+<rect class="hole" x="18.5" y="19.5" width="41" height="21"/>
+<g class="hole"><circle cx="14.25" cy="25" r="2.25"/><circle cx="14.25" cy="35" r="2.25"/><circle cx="63.75" cy="25" r="2.25"/><circle cx="63.75" cy="35" r="2.25"/></g>
+<text x="15" y="11">Face 78 × 70 × 5</text><text x="26" y="31">41 × 21</text>
+<text x="8" y="51">Center 39 across, 40 up</text><text x="8" y="58">Ø4.5 • 49.5 × 10 pitch</text>
+</g>
+<g transform="translate(110 111)">
+<rect class="part" width="78" height="40"/>
+<g class="hole"><circle cx="10" cy="10" r="2.75"/><circle cx="68" cy="10" r="2.75"/><circle cx="10" cy="32" r="2.75"/><circle cx="68" cy="32" r="2.75"/></g>
+<text x="16" y="17">Foot 78 × 40 × 5</text><text x="16" y="24">Ø5.5 • 58 × 22 pitch</text>
+<text x="0" y="49">Top edge meets back of face.</text>
+<text x="0" y="56">Join at 90° with metal angles.</text>
+<text x="0" y="63">Clamp or bolt to rigid base.</text>
+</g>
+<text class="title" x="10" y="196">Transfer hole centers from the parts before drilling.</text>
+<text x="10" y="206">Cardboard for unpowered layout only. Use plywood or a rigid bracket for a loaded test.</text>
+<text x="10" y="214">Dashed vertical lines show through-drilling from edges. Check screw engagement and clearance.</text>
+<text x="10" y="222">Keep the horn axis horizontal. Fit soft foam over the saddle screws only.</text>
+</svg>

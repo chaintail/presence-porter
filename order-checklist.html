@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Porter · parts to order</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--line:#24304a;--ink:#e8eefc;--dim:#93a1bd;--ok:#3ddc97;--acc:#5ec8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding:16px 14px 110px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:22px 0 8px}
+p.sub{color:var(--dim);margin:0 0 6px;font-size:14px}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.item input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.item.done{opacity:.5}.item.done .name{text-decoration:line-through}
+.name{font-weight:650}.spec{color:var(--dim);font-size:14px;margin-top:2px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.price{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--acc);font-weight:650}
+.q{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.q button,.q a{font:inherit;font-size:13px;background:#0e1626;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 10px;text-decoration:none}
+.new{display:inline-block;background:var(--ok);color:#04130c;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0e1626ee;border-top:1px solid var(--line);padding:10px 16px;backdrop-filter:blur(8px)}
+footer .in{max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+footer b{font-size:18px;font-variant-numeric:tabular-nums}footer small{color:var(--dim);display:block}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lang{display:flex;flex:none;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:6px}.lang button{font:inherit;font-size:13px;background:#0e1626;color:var(--dim);border:0;padding:5px 11px}.lang button.on{background:var(--acc);color:#04130c;font-weight:700}
+#reset{font:inherit;background:none;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+</style></head><body>
+<div class="top"><h1 id="h1">Porter · parts to order</h1><div class="lang"><button data-l="en">English</button><button data-l="th">ไทย</button></div></div>
+<p class="sub" id="sub">The lift arm with a force limit, plus two underarm pads. Budget 5,000 ฿. Tap a row when it is in the basket; tap a search term to copy it.</p>
+<div id="list"></div>
+<footer><div class="in"><div><b id="sum"></b><small id="cnt"></small></div><button id="reset">Clear ticks</button></div></footer>
+<script>
+const G=[
+["Order",[
+ ["xiao","Seeed XIAO ESP32-S3 Sense","Replaces the kit board that was used up · runs the privacy switch · comes with the camera and microphone board",1,550,"Seeed XIAO ESP32S3 Sense","XIAO ESP32S3 Sense",1,"Seeed XIAO ESP32-S3 Sense","ใช้แทนบอร์ดในคิทที่ใช้หมดแล้ว · ควบคุมสวิตช์ความเป็นส่วนตัว · มาพร้อมบอร์ดกล้องและไมโครโฟน"],
+ ["esp","ESP32 dev board (ESP32-WROOM-32 DevKit, USB, 4 MB)","Drives the lift servo and reads the load cell · the Wio alone can do this if you skip it",1,220,"ESP32 WROOM 32 DevKit USB","บอร์ดพัฒนา ESP32 WROOM 32",0,"บอร์ดพัฒนา ESP32 (ESP32-WROOM-32 DevKit, USB, 4 MB)","ขับเซอร์โวยกและอ่านค่าโหลดเซลล์ · ถ้าไม่ซื้อ ใช้ Wio ตัวเดียวทำแทนได้"],
+ ["servo","Servo DS3225 or DS3218","180° positional, 25T spline, metal gears · 1 in use + 2 spares",3,350,"DS3225 25kg 180 degree servo","เซอร์โว DS3225 25 กก. 180 องศา เฟืองโลหะ",0,"เซอร์โว DS3225 หรือ DS3218","หมุน 180° ควบคุมตำแหน่ง เฟืองโลหะ แกนสไปลน์ 25T · ใช้ 1 ตัว + สำรอง 2 ตัว"],
+ ["cell","Bar load cell 5 kg + HX711 amplifier","80 × 12.7 × 12.7 mm bar · HX711 board that runs on 3.3 V",2,150,"5kg bar load cell HX711","โหลดเซลล์ 5 กก. พร้อม HX711",0,"โหลดเซลล์แบบบาร์ 5 กก. + โมดูลขยายสัญญาณ HX711","บาร์ 80 × 12.7 × 12.7 มม. · บอร์ด HX711 ที่ใช้ไฟ 3.3 V"],
+ ["psu","DC adapter 5 V or 6 V, 5 A + barrel-jack screw terminal","Powers the servo only · check the plug polarity",1,250,"6V 5A DC adapter barrel jack screw terminal","อะแดปเตอร์ 6V 5A แจ็ค DC ขั้วสกรู",0,"อะแดปเตอร์ DC 5 V หรือ 6 V 5 A + แจ็ค DC แบบขั้วสกรู","จ่ายไฟให้เซอร์โวอย่างเดียว · เช็กขั้วหัวปลั๊กให้ตรง"],
+ ["cap","Capacitor 1000 µF 16 V, inline switch, DC jack","Capacitor sits at the servo plug",1,100,"1000uF 16V electrolytic capacitor","ตัวเก็บประจุ 1000uF 16V",0,"ตัวเก็บประจุ 1000 µF 16 V, สวิตช์เปิด-ปิดแบบอินไลน์, แจ็ค DC","ตัวเก็บประจุต่อที่ปลั๊กเซอร์โว"],
+ ["horn","Aluminium servo horn 25T (round, tapped M3) + servo bracket","One set per servo",2,120,"25T aluminium servo horn disc M3 bracket","จานเซอร์โวอลูมิเนียม 25T พร้อมขายึด",0,"จานเซอร์โวอลูมิเนียม 25T (กลม, เกลียว M3) + ขายึดเซอร์โว","เซอร์โวละ 1 ชุด"],
+ ["fsr","Force pad FSR402","One under each arm of the doll",2,280,"FSR402 force sensitive resistor","เซ็นเซอร์วัดแรงกด FSR402",0,"แผ่นวัดแรงกด FSR402","วางไว้ใต้แขนตุ๊กตาแต่ละข้าง"],
+ ["doll","Soft doll + rice or sand in sealed bags","About 0.5 kg once filled",1,300,"soft doll","ตุ๊กตาผ้า ข้าวสาร",0,"ตุ๊กตาผ้านุ่ม + ข้าวสารหรือทรายใส่ถุงซีล","หนักประมาณ 0.5 กก. เมื่อใส่เต็ม"]
+],"สั่งซื้อ"],
+["Instead of 3D printing: bought parts for the arm, mount and enclosure",[
+ ["ubr","Aluminium servo mount bracket for standard-size servos (MG996R / DS3218 size)","Replaces the printed bracket · bolts flat to the base · some DS3218 listings include it",2,60,"standard servo mount bracket aluminium MG996R DS3218","ขายึดเซอร์โว อลูมิเนียม MG996R DS3218",0,"ขายึดเซอร์โวอลูมิเนียมสำหรับเซอร์โวขนาดมาตรฐาน (ขนาด MG996R / DS3218)","ใช้แทนขายึดที่พิมพ์เอง · ยึดแบนกับฐานด้วยน็อต · เซอร์โว DS3218 บางร้านแถมมาให้"],
+ ["larm","Aluminium 25T servo arm, long single arm with M3 holes","Replaces the printed arm hub · the load cell bolts onto it and becomes the rest of the arm",2,90,"25T aluminium servo arm long M3","แขนเซอร์โวอลูมิเนียม 25T",0,"แขนเซอร์โวอลูมิเนียม 25T แบบแขนเดี่ยวยาว มีรู M3","ใช้แทนดุมแขนที่พิมพ์เอง · ยึดโหลดเซลล์เข้ากับแขน กลายเป็นส่วนที่เหลือของแขน"],
+ ["flat","Aluminium flat bar 20 × 3 mm, about 30 cm, or 2 steel mending plates","Adapter between servo arm and load cell, and the saddle plate · drill at the venue",1,60,"aluminium flat bar 20x3mm","อลูมิเนียมแบน 20x3 มม.",0,"อลูมิเนียมแบน 20 × 3 มม. ยาวประมาณ 30 ซม. หรือแผ่นเหล็กซ่อมเฟอร์นิเจอร์ 2 แผ่น","ตัวต่อระหว่างแขนเซอร์โวกับโหลดเซลล์ และแผ่นรองอาน · เจาะที่หน้างาน"],
+ ["foam","EVA foam sheet 10 mm or a kitchen sponge","Padding for the saddle and the bed under the doll",1,60,"EVA foam sheet 10mm","แผ่นโฟม EVA 10 มม.",0,"แผ่นโฟม EVA หนา 10 มม. หรือฟองน้ำล้างจาน","รองอานและรองเตียงใต้ตุ๊กตา"],
+ ["box","ABS project box about 150 × 100 × 50 mm","Enclosure for the ESP32, HX711 and power jack · the emergency stop mounts in the lid",1,120,"ABS project box 150x100x50","กล่องอเนกประสงค์ ABS 150x100x50",0,"กล่องโปรเจกต์ ABS ประมาณ 150 × 100 × 50 มม.","กล่องใส่ ESP32, HX711 และแจ็คไฟ · ติดปุ่มหยุดฉุกเฉินที่ฝากล่อง"],
+ ["board","Wooden cutting board or shelf board about 40 × 25 cm","The base, ready cut",1,150,"wooden cutting board 40x25","เขียงไม้ 40x25 ซม.",0,"เขียงไม้หรือแผ่นชั้นไม้ ประมาณ 40 × 25 ซม.","ใช้เป็นฐาน ตัดมาพร้อมใช้"],
+ ["lbr","Steel L brackets 40 mm with screws","Hold the servo bracket upright and stiff",4,15,"L bracket 40mm steel","ฉากเหล็ก 40 มม.",0,"ฉากเหล็ก 40 มม. พร้อมสกรู","ยึดขายึดเซอร์โวให้ตั้งตรงและแข็งแรง"],
+ ["stand","M3 nylon standoff assortment","Mounts the boards inside the box",1,90,"M3 nylon standoff kit","เสารองแผ่นวงจร M3 ไนลอน",0,"ชุดเสารองไนลอน M3","ใช้ยึดบอร์ดวงจรในกล่อง"]
+],"แทนการพิมพ์ 3D: ชิ้นส่วนสำเร็จรูปสำหรับแขน ฐานยึด และกล่อง"],
+["Check the kit first, buy if missing",[
+ ["estop","Emergency stop switch, latching, NC contact","Mushroom head, twist to release",1,90,"emergency stop switch NC twist release","สวิตช์หยุดฉุกเฉิน หัวเห็ด NC",0,"สวิตช์หยุดฉุกเฉิน แบบล็อก, หน้าสัมผัส NC","หัวเห็ด หมุนเพื่อปลดล็อก"],
+ ["wire","Power wire and screw terminals for 5 A","Stranded, 18–20 AWG",1,80,"18AWG silicone wire screw terminal","สายไฟ 18AWG ขั้วต่อสกรู",0,"สายไฟและเทอร์มินัลสกรูสำหรับ 5 A","สายตีเกลียว 18–20 AWG"],
+ ["screw","M3, M4, M5 screws, nuts, washers","Shared M2–M4 are at the venue; M5 for the load cell",1,80,"M3 M4 M5 screw assortment","ชุดสกรู น็อต M3 M4 M5",0,"สกรู น็อต แหวน M3, M4, M5","M2–M4 ที่หน้างานมีใช้ร่วมกัน · M5 สำหรับโหลดเซลล์"],
+ ["mass","Known 500 g mass","A sealed 500 g bag of rice or sugar works",1,30,"500g calibration weight","ตุ้มน้ำหนัก 500 กรัม",0,"ตุ้มน้ำหนักมาตรฐาน 500 กรัม","ถุงข้าวสารหรือน้ำตาลซีลหนัก 500 กรัมใช้แทนได้"],
+ ["res","10 kΩ resistors","For the two force pads · likely in the starter kit",2,0,"10k ohm resistor","ตัวต้านทาน 10k",0,"ตัวต้านทาน 10 kΩ","สำหรับแผ่นวัดแรงกดสองแผ่น · น่าจะมีในชุดสตาร์ทคิท"]
+],"เช็กในชุดคิทก่อน ถ้าไม่มีค่อยซื้อ"]];
+const K="porter-order-1216c";let S=JSON.parse(localStorage.getItem(K)||"{}");
+const LK="porter-order-lang";let lang=localStorage.getItem(LK);if(lang!=="en"&&lang!=="th")lang=(navigator.language||"").toLowerCase().startsWith("th")?"th":"en";
+const T={en:{title:"Porter · parts to order",sub:"The lift arm with a force limit, plus two underarm pads. Budget 5,000 ฿. Tap a row when it is in the basket; tap a search term to copy it.",each:n=>` · about ${n} ฿ each`,added:"ADDED",copied:"Copied",clear:"Clear ticks",sum:(a,b)=>a+" of about "+b,cnt:(d,n,r)=>d+" of "+n+" rows in the basket · "+r+" left of 5,000 ฿"},
+th:{title:"Porter · รายการอะไหล่ที่ต้องสั่ง",sub:"แขนยกที่จำกัดแรงได้ พร้อมแผ่นรองใต้แขนตุ๊กตาสองชิ้น งบ 5,000 ฿ แตะแถวเมื่อใส่ตะกร้าแล้ว แตะคำค้นหาเพื่อคัดลอก",each:n=>` · ประมาณ ${n} ฿ ต่อชิ้น`,added:"เพิ่มใหม่",copied:"คัดลอกแล้ว",clear:"ล้างเครื่องหมาย",sum:(a,b)=>a+" จากประมาณ "+b,cnt:(d,n,r)=>"ในตะกร้า "+d+" จาก "+n+" รายการ · เหลือ "+r+" จาก 5,000 ฿"}};
+const L=document.getElementById("list"),f=n=>n.toLocaleString("en-US")+" ฿";
+function draw(){const t_=T[lang];L.innerHTML="";document.documentElement.lang=lang;document.title=t_.title;document.getElementById("h1").textContent=t_.title;document.getElementById("sub").textContent=t_.sub;document.getElementById("reset").textContent=t_.clear;document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+let tot=0,got=0,n=0,d=0;
+ for(const [h,items,hth] of G){const H=document.createElement("h2");H.textContent=lang==="th"?hth:h;L.append(H);
+  for(const [id,name0,spec0,q,each,en,th,isNew,nameTh,specTh] of items){const name=lang==="th"?nameTh:name0,spec=lang==="th"?specTh:spec0;const t=q*each;tot+=t;n++;if(S[id]){got+=t;d++}
+   const el=document.createElement("label");el.className="item"+(S[id]?" done":"");
+   el.innerHTML=`<input type="checkbox" ${S[id]?"checked":""}><div style="flex:1"><div class="row"><span class="name">${q} × ${name}${isNew?`<span class="new">${t_.added}</span>`:""}</span><span class="price">${t?f(t):"—"}</span></div><div class="spec">${spec}${each?t_.each(each):""}</div><div class="q"><button data-c="${en}">${en}</button><button data-c="${th}">${th}</button></div></div>`;
+   el.querySelector("input").onchange=e=>{S[id]=e.target.checked;localStorage.setItem(K,JSON.stringify(S));draw()};
+   el.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.preventDefault();navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);const o=b.textContent;b.textContent=t_.copied;setTimeout(()=>b.textContent=o,900)});
+   L.append(el)}}
+ document.getElementById("sum").textContent=t_.sum(f(got),f(tot));
+ document.getElementById("cnt").textContent=t_.cnt(d,n,f(5000-tot));}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;localStorage.setItem(LK,lang);draw()});
+document.getElementById("reset").onclick=()=>{S={};localStorage.removeItem(K);draw()};draw();
+</script></body></html>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="710" viewBox="0 0 1040 710">
+<style>text{font:17px sans-serif;fill:#142e40}.bold{font:bold 19px sans-serif}.title{font:bold 26px sans-serif}path{fill:none;stroke-width:3}.g{stroke:#223342}.v{stroke:#bd313a}.s{stroke:#1360a0}.p{stroke:#00805e}.box{fill:#f1f6fa;stroke:#a2b5c3;stroke-width:1.5} .small{font:15px sans-serif}</style>
+<rect width="1040" height="710" fill="white"/>
+<text x="30" y="39" class="title">Doll lift / choose one controller</text>
+<text x="30" y="69">Blue = signals · green = 3.3 V · red = servo supply only · black = shared ground</text>
+<rect class="box" x="30" y="103" width="170" height="115" rx="10"/>
+<text class="bold" x="45" y="137">Servo DC</text><text x="45" y="169">See options</text><text x="154" y="132">+</text><text x="154" y="201">−</text>
+<path class="v" d="M200 125H285m0 0 52 -23m0 23H810"/>
+<text x="250" y="155">Cutoff</text>
+<path class="g" d="M200 195H810 M470 195V305"/>
+<path class="v" d="M655 125V155m-18 0h36"/><path class="g" d="M637 164h36m-18 0v31"/>
+<circle cx="655" cy="125" r="5" fill="#bd313a"/><circle cx="655" cy="195" r="5" fill="#223342"/><circle cx="470" cy="195" r="5" fill="#223342"/>
+<text x="688" y="151">+ 1000 µF</text><text x="688" y="177">− ≥10 V</text>
+<text x="248" y="218">Common GND</text>
+<rect class="box" x="810" y="99" width="200" height="164" rx="10"/>
+<text x="826" y="131">V+</text><text class="bold" x="826" y="164">25T servo</text><text x="826" y="201">GND</text><text x="826" y="244">PWM / 50 Hz</text>
+<path class="s" d="M810 238H594V305"/>
+<rect class="box" x="340" y="305" width="330" height="312" rx="12"/>
+<text x="364" y="335">USB</text><text x="461" y="335">GND</text><text x="545" y="335">18 / D2</text>
+<text class="bold" x="364" y="374">ESP32 / Wio stand-alone</text>
+<text x="356" y="415">3V3</text><text x="356" y="455">25 / D3</text><text x="356" y="495">26 / D4</text>
+<text x="356" y="535">GND</text><text x="356" y="589">27 / D5</text>
+<text x="578" y="455">34 / A0</text><text x="578" y="555">35 / A1</text>
+<text x="503" y="594" class="small">Leave 5 V unused</text>
+<rect class="box" x="30" y="376" width="198" height="175" rx="9"/>
+<text class="bold" x="44" y="414">HX711</text><text x="156" y="415">VCC</text><text x="156" y="455">DT</text><text x="156" y="495">SCK</text><text x="156" y="535">GND</text>
+<text class="small" x="44" y="453">5 kg bar</text><text class="small" x="44" y="479">E+ / E−</text><text class="small" x="44" y="505">A+ / A−</text>
+<path class="p" d="M228 409H340"/><path class="s" d="M228 449H340M228 489H340M340 583H234"/>
+<path class="g" d="M228 529H340 M270 529V630H234"/>
+<circle cx="270" cy="529" r="5" fill="#223342"/>
+<rect class="box" x="30" y="564" width="204" height="87" rx="8"/>
+<text class="bold" x="44" y="591">NC E-stop</text><text x="44" y="622" class="small">Opens to latch</text><text x="186" y="634" class="small">COM</text>
+<g id="divider">
+<path class="s" d="M670 449H832"/>
+<path class="p" d="M832 449V430m0 -38v-14"/>
+<rect class="box" x="797" y="392" width="70" height="38"/><text x="807" y="417">FSR L</text>
+<text x="809" y="371">3V3</text>
+<path class="g" d="M832 449H884l6 -8 9 16 9 -16 9 16 9 -8h24"/>
+<text x="884" y="431">10 kΩ</text><text x="957" y="455">GND</text><circle cx="832" cy="449" r="5" fill="#1360a0"/>
+</g>
+<path class="s" d="M670 549H832"/><path class="p" d="M832 549V530m0 -38v-14"/>
+<rect class="box" x="797" y="492" width="70" height="38"/><text x="807" y="517">FSR R</text><text x="809" y="476">3V3</text>
+<path class="g" d="M832 549H884l6 -8 9 16 9 -16 9 16 9 -8h24"/>
+<text x="884" y="531">10 kΩ</text><text x="957" y="555">GND</text><circle cx="832" cy="549" r="5" fill="#1360a0"/>
+<text x="30" y="688" class="bold">USB for logic. Capacitor at servo plug. Never power servo from board 5 V.</text>
+</svg>
